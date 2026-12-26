@@ -6,7 +6,7 @@ import path from "node:path";
 import { execFile, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "../server/config.js";
-import { openDb } from "../server/db.js";
+import { openDb, pgOptions } from "../server/db.js";
 import { makeBox, matchTotp, totpAt } from "../server/crypto.js";
 import { createApp } from "../server/app.js";
 
@@ -34,7 +34,7 @@ async function start() {
   base = `http://127.0.0.1:${server.address().port}`;
 }
 before(async () => {
-  cfg = loadConfig({ DATA_DIR: tmp, DATABASE_URL: process.env.TEST_DATABASE_URL, ENCRYPTION_KEY: "x".repeat(40), MAX_TOTAL_MB: "8" });
+  cfg = loadConfig({ DATA_DIR: tmp, DATABASE_URL: process.env.TEST_DATABASE_URL, DATABASE_CA: process.env.TEST_DATABASE_CA, ENCRYPTION_KEY: "x".repeat(40), MAX_TOTAL_MB: "8" });
   db = await openDb(cfg);
   for (const t of ["files", "projects", "tokens", "sessions", "events", "kv"]) await db.q(`DELETE FROM ${t}`);
   await start();
@@ -52,6 +52,12 @@ test("configuração recusa ambiente inseguro", () => {
   assert.throws(() => loadConfig({ PUBLIC_URL: "http://exemplo.com" }), /https/);
   assert.throws(() => loadConfig({ PUBLIC_URL: "https://exemplo.com" }), /ENCRYPTION_KEY/);
   assert.equal(loadConfig({}).host, "127.0.0.1");
+});
+
+test("banco externo sempre usa TLS conferido", () => {
+  const o = pgOptions({ databaseUrl: "postgres://u:p@a.pooler.supabase.com:5432/postgres?sslmode=disable" });
+  assert.deepEqual(o.ssl, { rejectUnauthorized: true });
+  assert.ok(!o.connectionString.includes("sslmode"));
 });
 
 test("instalação exige chave, senha forte e código", async () => {

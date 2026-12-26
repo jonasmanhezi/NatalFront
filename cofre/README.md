@@ -34,12 +34,16 @@ Abra http://localhost:4000 e use a chave de instalação que aparece no terminal
 
 O disco do plano grátis do Render é apagado a cada reinício, por isso o código fica em um Postgres externo.
 
-1. Crie um banco grátis no [Neon](https://neon.tech) e copie o endereço de conexão (`postgresql://...?sslmode=require`).
+1. Crie um projeto grátis no [Supabase](https://supabase.com), só para o Cofre, e guarde a senha do banco.
+   - Em **Connect**, copie o endereço do **Session pooler** e troque `[YOUR-PASSWORD]` pela senha. O endereço direto não serve: usa IPv6, que o Render não alcança.
+   - Em **Database > Settings > SSL Configuration**, baixe o certificado.
 2. No Render: **New > Blueprint**, escolha o repositório e informe o caminho `cofre/render.yaml`.
-3. Cole o endereço do banco em `DATABASE_URL`.
+3. Cole o endereço do banco em `DATABASE_URL` e o texto inteiro do certificado em `DATABASE_CA`.
 4. Quando terminar, copie `SETUP_KEY` e `ENCRYPTION_KEY` da aba **Environment**. Guarde a `ENCRYPTION_KEY` em um gerenciador de senhas: **sem ela, os arquivos não abrem mais**.
 5. Abra o site, cole a `SETUP_KEY`, crie a senha e leia o QR code no aplicativo autenticador.
 6. Em **Segurança**, confira se o IP mostrado é o seu. Se não for, ajuste `PROXY_HOPS` (2, 3) até ser. Isso faz o limite de tentativas valer por visitante, e não para todos juntos.
+
+O Supabase grátis pausa o projeto depois de cerca de uma semana sem uso. Os dados ficam, mas é preciso reativar pelo painel.
 
 No plano grátis o site dorme sem uso e o primeiro acesso demora cerca de um minuto.
 
@@ -59,7 +63,7 @@ Em servidor próprio, use o `Dockerfile` atrás de um proxy com HTTPS, com `PUBL
 
 A cifra protege contra vazamento do banco. Quem controla o servidor tem a chave e conseguiria ler: evite guardar senhas e chaves de produção.
 
-**Perdeu a senha ou os códigos?** Rode `npm run redefinir` com a mesma `DATABASE_URL` e `ENCRYPTION_KEY`. Isso apaga senha, sessões e tokens, mantém os arquivos, e permite configurar de novo com a `SETUP_KEY`.
+**Perdeu a senha ou os códigos?** Rode `npm run redefinir` com as mesmas `DATABASE_URL`, `DATABASE_CA` e `ENCRYPTION_KEY`. Isso apaga senha, sessões e tokens, mantém os arquivos, e permite configurar de novo com a `SETUP_KEY`.
 
 ## Configuração
 
@@ -69,6 +73,7 @@ A cifra protege contra vazamento do banco. Quem controla o servidor tem a chave 
 | `ENCRYPTION_KEY` | gerada em `data/` no uso local | Chave da cifra (`openssl rand -base64 32`). |
 | `SETUP_KEY` | sorteada e mostrada no log | Chave do primeiro acesso. |
 | `DATABASE_URL` | vazio (SQLite em `data/`) | Postgres. |
+| `DATABASE_CA` | vazio | Certificado do banco, quando ele usa autoridade própria (Supabase). |
 | `DATA_DIR` | `data` | Pasta do SQLite. |
 | `PROXY_HOPS` | 1 no Render, 0 fora | Proxies confiáveis na frente. |
 | `MAX_TOTAL_MB` | 300 | Espaço total. |

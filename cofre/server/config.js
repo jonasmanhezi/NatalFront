@@ -26,6 +26,7 @@ export function loadConfig(env = process.env) {
     origin,
     secure: Boolean(origin?.startsWith("https:")),
     databaseUrl: env.DATABASE_URL || "",
+    databaseCa: (env.DATABASE_CA || "").replace(/\\n/g, "\n"),
     dataDir: path.resolve(env.DATA_DIR || path.join(ROOT, "data")),
     encryptionKey: env.ENCRYPTION_KEY || "",
     setupKey: env.SETUP_KEY || "",

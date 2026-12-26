@@ -23,8 +23,14 @@ const SCHEMA = [
 ];
 
 export async function openDb(cfg) {
-  const db = cfg.databaseUrl ? await openPostgres(cfg.databaseUrl) : await openSqlite(cfg.dataDir);
+  const db = cfg.databaseUrl ? await openPostgres(cfg) : await openSqlite(cfg.dataDir);
   for (const sql of SCHEMA) await db.q(sql);
+  if (db.kind === "postgres") {
+    // O Supabase expõe o schema public por uma API. Com RLS e sem políticas, só o dono das tabelas lê.
+    for (const t of ["kv", "sessions", "tokens", "projects", "files", "events"]) {
+      await db.q(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`);
+    }
+  }
   return db;
 }
 
@@ -67,10 +73,20 @@ async function openSqlite(dir) {
   };
 }
 
-async function openPostgres(url) {
+/** Fora da máquina ou da rede interna, exige TLS com certificado conferido. */
+export function pgOptions({ databaseUrl, databaseCa }) {
+  const u = new URL(databaseUrl);
+  const internal = !u.hostname.includes(".") || u.hostname === "127.0.0.1";
+  // O pg deixaria estes parâmetros valerem mais que a opção ssl abaixo.
+  for (const k of ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey", "uselibpqcompat"]) u.searchParams.delete(k);
+  const ssl = databaseCa ? { ca: databaseCa, rejectUnauthorized: true } : internal ? false : { rejectUnauthorized: true };
+  return { connectionString: u.href, ssl };
+}
+
+async function openPostgres(cfg) {
   const { default: pg } = await import("pg");
   pg.types.setTypeParser(20, Number);
-  const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 15000 });
+  const pool = new pg.Pool({ ...pgOptions(cfg), max: 5, connectionTimeoutMillis: 15000 });
   pool.on("error", (e) => console.error("Postgres:", e.message));
   const on = (client) => async (sql, params = []) => {
     let n = 0;

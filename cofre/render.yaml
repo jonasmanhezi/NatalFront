@@ -11,7 +11,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: DATABASE_URL # Postgres do Neon ou de outro lugar
+      - key: DATABASE_URL # Supabase: endereço do Session pooler
+        sync: false
+      - key: DATABASE_CA # Supabase: conteúdo do certificado .crt
         sync: false
       - key: ENCRYPTION_KEY
         generateValue: true
