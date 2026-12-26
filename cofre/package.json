@@ -1,0 +1,20 @@
+{
+  "name": "cofre",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hospedeiro pessoal de código entre máquinas, com cara de editor",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "redefinir": "node --disable-warning=ExperimentalWarning server/redefinir.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "dependencies": {
+    "monaco-editor": "0.53.0",
+    "pg": "8.23.1",
+    "qrcode": "1.5.4"
+  }
+}

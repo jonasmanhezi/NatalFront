@@ -1,0 +1,19 @@
+# Blueprint do Render. Se o Cofre ganhar repositório próprio, apague a linha rootDir.
+services:
+  - type: web
+    name: cofre
+    runtime: node
+    plan: free
+    rootDir: cofre
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL # Postgres do Neon ou de outro lugar
+        sync: false
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: SETUP_KEY
+        generateValue: true
